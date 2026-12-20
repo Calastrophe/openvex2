@@ -1,12 +1,12 @@
 [package]
 name = "openvex2"
-version = "0.2.1"
+version = "0.2.2"
 authors = ["Calastrophe"]
 publish = ["crates-io"]
 edition = "2021"
 rust-version = "1.71"
 license = "MIT OR Apache-2.0"
-description = "Read and write OpenVEX documents in Rust."
+description = "Read, write, and validate OpenVEX documents across all versions."
 documentation = "https://docs.rs/openvex2"
 repository = "https://github.com/Calastrophe/openvex2"
 
