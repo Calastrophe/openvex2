@@ -1,6 +1,6 @@
 //! Explicit identity validation for products and components.
 
-use openvex2::{Component, IdentityError, Product};
+use openvex2::{Component, Product, ValidationError};
 use serde_json::json;
 
 #[test]
@@ -14,7 +14,7 @@ fn legacy_product_requires_a_nonblank_id() {
         let product: Product = serde_json::from_value(json!(id)).unwrap();
         assert_eq!(
             product.validate_identity(),
-            Err(IdentityError::BlankLegacyId)
+            Err(ValidationError::BlankLegacyId)
         );
     }
 }
@@ -47,11 +47,11 @@ fn empty_or_blank_fields_do_not_supply_an_identity() {
         let product: Product = serde_json::from_value(value).unwrap();
         assert_eq!(
             component.validate_identity(),
-            Err(IdentityError::MissingIdentity)
+            Err(ValidationError::MissingIdentity)
         );
         assert_eq!(
             product.validate_identity(),
-            Err(IdentityError::MissingIdentity)
+            Err(ValidationError::MissingIdentity)
         );
     }
 }
@@ -69,7 +69,7 @@ fn structured_product_validates_its_subcomponents() {
     let product: Product = serde_json::from_value(value.clone()).unwrap();
     assert_eq!(
         product.validate_identity(),
-        Err(IdentityError::InvalidSubcomponent { index: 1 })
+        Err(ValidationError::InvalidSubcomponent { index: 1 })
     );
 
     value["subcomponents"][1]["@id"] = json!("pkg:generic/library@2");
@@ -81,6 +81,6 @@ fn structured_product_validates_its_subcomponents() {
     let product: Product = serde_json::from_value(value).unwrap();
     assert_eq!(
         product.validate_identity(),
-        Err(IdentityError::MissingIdentity)
+        Err(ValidationError::MissingIdentity)
     );
 }

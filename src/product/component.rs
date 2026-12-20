@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::IdentityError;
+use crate::ValidationError;
 
 /// Software identity shared by a product and its subcomponents.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, Default)]
@@ -37,7 +37,7 @@ impl Component {
     /// # Errors
     ///
     /// Requires a nonblank `@id` or an identifier or hash with a nonblank key and value.
-    pub fn validate_identity(&self) -> Result<(), IdentityError> {
+    pub fn validate_identity(&self) -> Result<(), ValidationError> {
         fn has_nonblank_entry(entries: Option<&BTreeMap<String, String>>) -> bool {
             entries.is_some_and(|entries| {
                 entries
@@ -52,7 +52,7 @@ impl Component {
         {
             Ok(())
         } else {
-            Err(IdentityError::MissingIdentity)
+            Err(ValidationError::MissingIdentity)
         }
     }
 }

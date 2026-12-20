@@ -1,14 +1,13 @@
 mod component;
-mod error;
 
 pub use component::Component;
-pub use error::IdentityError;
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::de::StringOrMap;
+use crate::ValidationError;
 
 /// A product addressed by a statement.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
@@ -63,6 +62,14 @@ impl Product {
         Component::new(id).into()
     }
 
+    /// Returns the legacy identifier or the structured product's explicit `@id`, if present.
+    pub fn id(&self) -> Option<&str> {
+        match self {
+            Self::Id(id) => Some(id),
+            Self::Details { component, .. } => component.id.as_deref(),
+        }
+    }
+
     /// Appends a subcomponent, converting a legacy product ID to an `@id`.
     #[must_use]
     pub fn with_subcomponent(self, subcomponent: impl Into<Component>) -> Self {
@@ -88,9 +95,9 @@ impl Product {
     ///
     /// Reports a blank legacy ID or the first product or subcomponent that
     /// fails [`Component::validate_identity`].
-    pub fn validate_identity(&self) -> Result<(), IdentityError> {
+    pub fn validate_identity(&self) -> Result<(), ValidationError> {
         match self {
-            Self::Id(id) if id.trim().is_empty() => return Err(IdentityError::BlankLegacyId),
+            Self::Id(id) if id.trim().is_empty() => return Err(ValidationError::BlankLegacyId),
             Self::Id(_) => {}
             Self::Details {
                 component,
@@ -100,7 +107,7 @@ impl Product {
                 for (index, subcomponent) in subcomponents.iter().flatten().enumerate() {
                     subcomponent
                         .validate_identity()
-                        .map_err(|_| IdentityError::InvalidSubcomponent { index })?;
+                        .map_err(|_| ValidationError::InvalidSubcomponent { index })?;
                 }
             }
         }

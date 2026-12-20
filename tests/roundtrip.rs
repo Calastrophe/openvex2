@@ -1,14 +1,15 @@
 //! OpenVEX JSON round trips across supported contexts and wire formats.
 
-use openvex2::{Document, Product, Statement, StatusError};
+use openvex2::{Document, Product, Statement, ValidationError};
 use serde_json::{json, Value};
 
-fn assert_round_trip(input: Value) {
+fn assert_round_trip(input: Value) -> Document {
     let document: Document = serde_json::from_value(input.clone()).expect("read OpenVEX document");
     assert_eq!(
-        serde_json::to_value(document).expect("write OpenVEX document"),
+        serde_json::to_value(&document).expect("write OpenVEX document"),
         input
     );
+    document
 }
 
 #[test]
@@ -53,7 +54,7 @@ fn constructors_emit_structured_openvex_in_insertion_order() {
 }
 
 #[test]
-fn legacy_documents_round_trip() {
+fn legacy_documents_round_trip_and_validate() {
     for (context, version) in [
         ("https://openvex.dev/ns", json!("1")),
         ("https://openvex.dev/ns/v0.0.1", json!("1")),
@@ -79,7 +80,9 @@ fn legacy_documents_round_trip() {
         if document["version"].is_string() {
             document["supplier"] = json!("Example Software");
         }
-        assert_round_trip(document);
+        assert_round_trip(document)
+            .validate()
+            .unwrap_or_else(|error| panic!("{context} document failed validation: {error}"));
     }
 }
 
@@ -124,8 +127,8 @@ fn structured_document() -> Value {
 }
 
 #[test]
-fn structured_document_round_trips() {
-    assert_round_trip(structured_document());
+fn structured_document_round_trips_and_validates() {
+    assert_eq!(assert_round_trip(structured_document()).validate(), Ok(()));
 }
 
 #[test]
@@ -145,6 +148,6 @@ fn missing_status_explanation_is_reported_after_deserialization() {
 
     assert_eq!(
         statement.validate_status(),
-        Err(StatusError::MissingExplanation)
+        Err(ValidationError::MissingExplanation)
     );
 }

@@ -1,14 +1,12 @@
-mod error;
 mod justification;
 mod status;
 mod vulnerability;
 
-pub use error::StatusError;
 pub use justification::Justification;
 pub use status::Status;
 pub use vulnerability::Vulnerability;
 
-use crate::Product;
+use crate::{Document, Product, ValidationError};
 use serde::{Deserialize, Serialize};
 
 /// An assessment of a vulnerability for one or more products.
@@ -127,6 +125,18 @@ impl Statement {
         Self::new(vulnerability, Status::UnderInvestigation)
     }
 
+    /// Returns the statement timestamp, falling back to the document timestamp if omitted.
+    #[must_use]
+    pub fn effective_timestamp<'a>(&'a self, document: &'a Document) -> &'a str {
+        self.timestamp.as_deref().unwrap_or(&document.timestamp)
+    }
+
+    /// Returns the products listed on this statement, or an empty slice if omitted.
+    #[must_use]
+    pub fn products(&self) -> &[Product] {
+        self.products.as_deref().unwrap_or_default()
+    }
+
     /// Appends a product to this assessment.
     #[must_use]
     pub fn with_product(mut self, product: impl Into<Product>) -> Self {
@@ -142,19 +152,19 @@ impl Statement {
     ///
     /// `affected` requires a nonblank action statement. `not_affected` requires
     /// a justification or a nonblank impact statement.
-    pub fn validate_status(&self) -> Result<(), StatusError> {
+    pub fn validate_status(&self) -> Result<(), ValidationError> {
         fn blank(text: Option<&str>) -> bool {
             text.unwrap_or_default().trim().is_empty()
         }
 
         match self.status {
             Status::Affected if blank(self.action_statement.as_deref()) => {
-                Err(StatusError::MissingAction)
+                Err(ValidationError::MissingAction)
             }
             Status::NotAffected
                 if self.justification.is_none() && blank(self.impact_statement.as_deref()) =>
             {
-                Err(StatusError::MissingExplanation)
+                Err(ValidationError::MissingExplanation)
             }
             _ => Ok(()),
         }
