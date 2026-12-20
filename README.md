@@ -1,7 +1,7 @@
 <h1 align="center">openvex2</h1>
 
 <p align="center">
-  Read and write <a href="https://github.com/openvex/spec">OpenVEX</a> documents in Rust.
+  Read, write, and validate <a href="https://github.com/openvex/spec">OpenVEX</a> documents across all versions.
 </p>
 
 <p align="center">
